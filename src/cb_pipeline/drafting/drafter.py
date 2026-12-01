@@ -67,7 +67,11 @@ def _first_name(contact: Contact) -> str:
     return parts[0].title() if parts else "there"
 
 
-def _find_row(rows: list[LedgerRow], stype: SourceType) -> LedgerRow | None:
+def _find_row(rows: list[LedgerRow], stype: SourceType, form_year: int | None = None) -> LedgerRow | None:
+    if form_year is not None:
+        exact = next((r for r in rows if r.source_type == stype and r.form_year == form_year), None)
+        if exact is not None:
+            return exact
     return next((r for r in rows if r.source_type == stype), None)
 
 
@@ -86,13 +90,14 @@ def draft_outreach_sequence(
     outreach_sigs = [s for s in signals if s.outreach_allowed and s.confirmed]
     lr_by_id = {r.id: r for r in ledger_rows}
 
-    # Pick primary trigger row + 5500 row
+    # Pick primary trigger row + matching-year 5500 row
     trigger_sig = outreach_sigs[0] if outreach_sigs else None
     trigger_row = lr_by_id.get(trigger_sig.ledger_row_id) if trigger_sig else None
+    target_fy = plan.form_year if plan else None
     dol_row = (
-        _find_row(ledger_rows, SourceType.FORM_5500)
-        or _find_row(ledger_rows, SourceType.FORM_5500_SF)
-        or _find_row(ledger_rows, SourceType.SCHEDULE_A)
+        _find_row(ledger_rows, SourceType.FORM_5500, target_fy)
+        or _find_row(ledger_rows, SourceType.FORM_5500_SF, target_fy)
+        or _find_row(ledger_rows, SourceType.SCHEDULE_A, target_fy)
     )
 
     # Build grounded trigger / opener sentence
@@ -149,7 +154,7 @@ def draft_outreach_sequence(
             approx = round_count(plan.participants)
             li_raw = (
                 f"Hi {fname} — {employer.name}'s {plan.form_year} filing shows ~{approx} participants. "
-                "Wrote a 1-pager on how underwriters view groups like yours. Happy to send. Steve"
+                "Wrote a short note on how underwriters view groups like yours. Happy to send. Steve"
             )[:li_limit]
             li_sent = DraftSentence(text=li_raw, ledger_row_ids=(dol_row.id,))
         else:
