@@ -361,9 +361,9 @@ def ingest_universe_a(
                 )
             )
 
-        # Immutable ledger row for Form 5500 participant count
+        # Immutable ledger row for Form 5500 participant count (keyed with ack_id for amended filings)
         lr_5500 = LedgerRow(
-            id=_stable_id("lr5500", ein, pn, str(form_year)),
+            id=_stable_id("lr5500", ein, pn, str(form_year), ack_id),
             ein=ein,
             source_type=SourceType.FORM_5500,
             url=f5500_url,
@@ -386,7 +386,7 @@ def ingest_universe_a(
             )
             pol_str = f" with policy ending {pol_to.isoformat()}" if pol_to else ""
             lr_scha = LedgerRow(
-                id=_stable_id("lrscha", ein, pn, str(form_year)),
+                id=_stable_id("lrscha", ein, pn, str(form_year), ack_id),
                 ein=ein,
                 source_type=SourceType.SCHEDULE_A,
                 url=scha_url,
